@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070707">
+<meta name="robots" content="noindex">
+<title>mic-bridge</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px; color: rgba(255,255,255,.94);
+    background: radial-gradient(120% 55% at 50% -12%, rgba(255,110,32,.07), transparent 62%), #070707;
+    font-family: Inter, "SF Pro Text", system-ui, Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  form {
+    width: min(340px, 100%); display: flex; flex-direction: column; gap: 12px;
+  }
+  h1 { margin: 0 0 4px; font-size: 18px; font-weight: 600; letter-spacing: .01em; }
+  input, button {
+    font: inherit; font-size: 15px; border-radius: 999px; padding: 11px 16px;
+  }
+  input {
+    color: rgba(255,255,255,.92); background: rgba(255,255,255,.07);
+    border: 1px solid rgba(255,255,255,.12); outline: none;
+  }
+  input:focus { border-color: rgba(255,149,0,.55); }
+  button {
+    border: 0; color: #ffc069; background: rgba(255,149,0,.16);
+    font-weight: 600; cursor: pointer;
+  }
+  button:disabled { opacity: .5; cursor: default; }
+  #err { min-height: 18px; font-size: 13px; color: #e54d42; }
+</style>
+</head>
+<body>
+<form id="form" autocomplete="off">
+  <h1>mic-bridge</h1>
+  <input id="token" type="password" placeholder="token or pairing code"
+    autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" autofocus>
+  <button id="go" type="submit">unlock</button>
+  <div id="err"></div>
+</form>
+<script>
+const form = document.getElementById('form');
+const tokenEl = document.getElementById('token');
+const goEl = document.getElementById('go');
+const errEl = document.getElementById('err');
+async function unlock(value) {
+  if (!value) return;
+  goEl.disabled = true;
+  errEl.textContent = '';
+  try {
+    const r = await fetch('/api/unlock', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token: value })
+    });
+    if (!r.ok) throw new Error(r.status === 401 ? 'wrong token or pairing code' : 'unlock failed');
+    location.reload();
+  } catch (err) {
+    errEl.textContent = err.message;
+    goEl.disabled = false;
+    tokenEl.focus();
+    tokenEl.select();
+  }
+}
+form.addEventListener('submit', (e) => {
+  e.preventDefault();
+  unlock(tokenEl.value.trim());
+});
+const pairMatch = location.hash.match(/^#pair=([A-Za-z0-9-]+)$/);
+if (pairMatch) {
+  history.replaceState(null, '', location.pathname + location.search);
+  unlock(pairMatch[1]);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+[Unit]
+Description=mic-bridge tray UI (phone pairing and linked devices)
+After=graphical-session.target mic-bridge.service
+Wants=mic-bridge.service
+
+[Service]
+Type=simple
+Environment=XDG_RUNTIME_DIR=%t
+ExecStart=%h/.local/share/mic-bridge/venv/bin/mic-bridge tray
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target

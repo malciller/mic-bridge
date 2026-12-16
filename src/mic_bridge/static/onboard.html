@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070707">
+<meta name="robots" content="noindex">
+<title>mic-bridge setup</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    display: flex; justify-content: center; padding: 22px 16px 36px;
+    color: rgba(255,255,255,.92); background: #070707;
+    font-family: Inter, "SF Pro Text", system-ui, Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  main { width: min(400px, 100%); }
+  h1 { margin: 0 0 14px; font-size: 20px; font-weight: 600; }
+  section { margin: 0 0 14px; padding: 14px; border-radius: 14px;
+    background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08); }
+  h2 { margin: 0 0 8px; font-size: 14px; font-weight: 600; color: #ffc069; }
+  p { margin: 0 0 10px; font-size: 13.5px; line-height: 1.4; color: rgba(255,255,255,.68); }
+  .steps { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin: 8px 0 10px; }
+  .steps b { color: #ff9500; }
+  .steps span { padding: 4px 8px; border-radius: 7px; font-size: 12px; font-weight: 600;
+    color: #ffc069; background: rgba(255,149,0,.18); border: 1px solid rgba(255,149,0,.45); }
+  a.btn { display: block; margin: 8px 0 0; padding: 11px 14px; border-radius: 999px;
+    text-align: center; text-decoration: none; font-size: 14.5px; font-weight: 600;
+    color: #ffc069; background: rgba(255,149,0,.16); }
+  a.primary { color: #17191f; background: linear-gradient(180deg, #ffa438, #ff6e20); }
+  button.btn { width: 100%; margin: 8px 0 0; padding: 11px 14px; border: 0; border-radius: 999px;
+    font: inherit; font-size: 14.5px; font-weight: 600; color: #ffc069;
+    background: rgba(255,149,0,.16); }
+  .note { font-size: 11.5px; color: rgba(255,255,255,.42); margin: 8px 0 0; }
+  .pair-status { margin: 0 0 14px; padding: 12px 14px; border-radius: 12px;
+    font-size: 13.5px; line-height: 1.45; display: none; }
+  .pair-status.err { display: block; color: #ff8078;
+    background: rgba(229,77,66,.12); border: 1px solid rgba(229,77,66,.4); }
+  .pair-status.ok { display: block; color: #34c759;
+    background: rgba(52,199,89,.10); border: 1px solid rgba(52,199,89,.35); }
+  body.pair-checking a.btn, body.pair-checking button.btn {
+    pointer-events: none; opacity: .45;
+  }
+  body.pair-invalid #android-setup, body.pair-invalid #ios-setup,
+  body.pair-invalid #open { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>mic-bridge setup</h1>
+  <div id="pair-status" class="pair-status"></div>
+
+  <div id="android-setup" style="display:none">
+    <section>
+      <h2>Android setup</h2>
+      <p>Install the mic-bridge helper APK, then open mic-bridge helper. It installs the CA certificate and only the missing browser permissions, then opens the browser permission walkthrough.</p>
+      <a class="btn primary" href="/mic-bridge-helper-__HELPER_VERSION__.apk" download="mic-bridge-helper-__HELPER_VERSION__.apk">download helper APK</a>
+      <a class="btn" id="helper-open-btn" href="#">open helper</a>
+      <p class="note">When the browser asks to allow Nearby devices / local network or microphone access for mic-bridge, tap Allow. In the helper, tap Enable Accessibility once so Android rejects it, then allow restricted settings in helper App info; the rest runs automatically.</p>
+    </section>
+  </div>
+
+  <div id="ios-setup" style="display:none">
+    <section>
+      <h2>1 · Trust the mic-bridge CA</h2>
+      <p>Install the profile, then Settings → Profile Downloaded → Install → enable full trust.</p>
+      <a class="btn primary" href="/onboarding.mobileconfig">install CA profile</a>
+    </section>
+  </div>
+
+  <a class="btn primary" id="open" href="/">open mic-bridge</a>
+  <p class="note">App, microphone and API are HTTPS-only. This page only serves setup files.</p>
+</main>
+<script>
+const httpsPort = "__HTTPS_PORT__";
+const pairMatch = location.hash.match(/^#pair=([A-Za-z0-9-]+)$/);
+const hash = pairMatch ? location.hash : "";
+const pairStatusEl = document.getElementById("pair-status");
+function setPairStatus(text, cls) {
+  pairStatusEl.textContent = text;
+  pairStatusEl.className = "pair-status" + (cls ? " " + cls : "");
+}
+if (pairMatch) {
+  document.body.classList.add("pair-checking");
+  setPairStatus("Checking pairing code…", "ok");
+  fetch("/pair-pending", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ code: pairMatch[1] }),
+    keepalive: true
+  }).then(async (r) => {
+    const data = await r.json().catch(() => ({}));
+    if (r.ok && data.ok) {
+      document.body.classList.remove("pair-checking");
+      setPairStatus("Pairing code valid.", "ok");
+      return;
+    }
+    document.body.classList.remove("pair-checking");
+    document.body.classList.add("pair-invalid");
+    const status = data.status || "invalid";
+    if (status === "expired") {
+      setPairStatus("Pairing code expired. Generate a new code on the host and scan the new QR code.", "err");
+    } else if (status === "used") {
+      setPairStatus("Pairing code already used. Generate a new code on the host and scan the new QR code.", "err");
+    } else {
+      setPairStatus("Invalid pairing code. Generate a new code on the host and scan the new QR code.", "err");
+    }
+  }).catch(() => {
+    document.body.classList.remove("pair-checking");
+    document.body.classList.add("pair-invalid");
+    setPairStatus("Could not validate the pairing code. Reload this page or generate a new code on the host.", "err");
+  });
+}
+const base = "https://" + location.hostname + (httpsPort ? ":" + httpsPort : "") + "/";
+document.getElementById("open").href = base + hash;
+
+const ua = navigator.userAgent || "";
+const browsers = [
+  { re: /Vivaldi/i, name: "Vivaldi", pkg: "com.vivaldi.browser" },
+  { re: /Firefox|FxiOS/i, name: "Firefox", pkg: "org.mozilla.firefox" },
+  { re: /EdgA|EdgiOS/i, name: "Edge", pkg: "com.microsoft.emmx" },
+  { re: /Brave/i, name: "Brave", pkg: "com.brave.browser" },
+  { re: /SamsungBrowser/i, name: "Samsung Internet", pkg: "com.sec.android.app.sbrowser" },
+  { re: /OPR\//i, name: "Opera", pkg: "com.opera.browser" },
+  { re: /Chrome/i, name: "Chrome", pkg: "com.android.chrome" },
+];
+const browser = browsers.find((b) => b.re.test(ua));
+const android = /Android/i.test(ua);
+document.getElementById("android-setup").style.display = android ? "" : "none";
+document.getElementById("ios-setup").style.display = android ? "none" : "";
+if (/[?&]need_helper=1/.test(location.search)) {
+  const note = document.querySelector("#android-setup .note");
+  if (note) note.textContent = "Install the helper APK first, then tap open helper.";
+}
+
+if (android) {
+  const pkg = browser ? browser.pkg : "com.vivaldi.browser";
+  const fallback = encodeURIComponent(location.origin + "/?need_helper=1");
+  const helperIntent = (query) => "intent://permission?" + query +
+    "#Intent;scheme=micbridge;package=dev.micbridge.helper;" +
+    "S.browser_fallback_url=" + fallback + ";end";
+  document.getElementById("helper-open-btn").href =
+    helperIntent("browser=" + encodeURIComponent(pkg) +
+      "&url=" + encodeURIComponent(base + hash));
+}
+</script>
+</body>
+</html>

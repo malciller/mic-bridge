@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">mic-bridge helper</string>
+    <string name="accessibility_description">Guides the one-time Nearby devices permission walkthrough in Android Settings for the mic-bridge onboarding page. Only active during an explicit walkthrough request.</string>
+</resources>

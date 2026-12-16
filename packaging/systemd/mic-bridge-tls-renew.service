@@ -1,0 +1,7 @@
+[Unit]
+Description=Renew mic-bridge certificate when near expiry
+
+[Service]
+Type=oneshot
+Environment=XDG_RUNTIME_DIR=%t
+ExecStart=%h/.local/share/mic-bridge/venv/bin/mic-bridge tls renew --restart

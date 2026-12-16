@@ -1,0 +1,143 @@
+/* Palette and keycap styling adapted from Hex (https://github.com/anomalyco/hex),
+   MIT. Copyright (c) 2026 Christopher Langton (https://github.com/kitlangton),
+   Anomaly (https://github.com/anomalyco). See CREDITS.md. */
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    display: flex; flex-direction: column; align-items: center;
+    height: 100dvh; overflow: hidden;
+    padding: max(18px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right))
+             max(18px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+    color: rgba(255,255,255,.94);
+    background: radial-gradient(120% 55% at 50% -12%, rgba(255,110,32,.07), transparent 62%), #070707;
+    font-family: Inter, "SF Pro Text", system-ui, Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -webkit-user-select: none; user-select: none;
+  }
+
+  .stage { flex: 1; width: 100%; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 20px; }
+
+  /* The dictation hex: dark keycap face, warm rim; rim and halo go hot while
+     listening, pulse while transcribing. */
+  .mic-wrap { position: relative; width: 150px; height: 168px; }
+  .halo {
+    position: absolute; inset: -24px; border-radius: 50%;
+    filter: blur(8px); opacity: 0; transition: opacity .3s ease;
+  }
+  .halo.warm { background: radial-gradient(closest-side, rgba(255,149,0,.30), rgba(255,110,32,.10) 55%, transparent 75%); }
+  .halo.red  { background: radial-gradient(closest-side, rgba(255,69,58,.32), rgba(255,59,48,.10) 55%, transparent 75%); }
+  .mic-wrap.idle .halo.warm { opacity: .35; }
+  .mic-wrap.rec .halo.red { opacity: 1; animation: breathe 1.3s ease-in-out infinite; }
+  .mic-wrap.busy .halo.warm { opacity: 1; animation: breathe .7s ease-in-out infinite; }
+  .mic-wrap.busy { opacity: .75; }
+  @keyframes breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+
+  #mic {
+    position: absolute; inset: 0; border: 0; padding: 0; background: none;
+    cursor: pointer; color: rgba(255,255,255,.85);
+    -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+    transition: color .2s ease, transform .09s ease;
+  }
+  #mic:active { transform: translateY(1.5px); }
+  #mic .rim, #mic .face {
+    position: absolute;
+    clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  }
+  #mic .rim {
+    inset: 0;
+    background: linear-gradient(180deg, rgba(255,164,56,.55), rgba(255,110,32,.28) 55%, rgba(255,110,32,.16));
+    transition: background .25s ease;
+  }
+  #mic .face {
+    inset: 2px;
+    background:
+      linear-gradient(180deg, rgba(255,255,255,.13), rgba(255,255,255,0) 14%),
+      linear-gradient(180deg, #262933 0%, #17191f 38%, #0e1014 82%, #08090c 100%);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .mic-wrap.rec #mic { color: #ff9500; }
+  .mic-wrap.rec #mic .rim {
+    background: linear-gradient(180deg, #ff8a3d, #ff5f2e 60%, #d64a20);
+  }
+  .mic-wrap.rec #mic svg { filter: drop-shadow(0 0 7px rgba(255,149,0,.75)); }
+
+  /* Recording timer: tiny, only present while listening. */
+  .timer {
+    display: none; align-items: center; gap: 8px;
+    font-size: 14px; font-weight: 600; color: #ff9f0a;
+    font-variant-numeric: tabular-nums;
+  }
+  .timer.on { display: inline-flex; }
+  .timer::before {
+    content: ""; width: 8px; height: 8px; border-radius: 50%;
+    background: #ff453a; box-shadow: 0 0 8px rgba(255,69,58,.9);
+    animation: pulse 1s steps(2) infinite;
+  }
+
+  /* Status: hidden until something happens; success fades away on its own. */
+  .status {
+    display: flex; align-items: center; gap: 8px;
+    max-width: 92vw; min-height: 20px; margin: 10px 0 6px;
+    font-size: 13.5px; color: rgba(255,255,255,.56); overflow-wrap: anywhere;
+    opacity: 0; transition: opacity .25s ease;
+  }
+  .status.show { opacity: 1; }
+  .status::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%;
+    background: rgba(255,255,255,.28); }
+  .status.busy { color: rgba(255,255,255,.78); }
+  .status.busy::before { background: #ff9500; box-shadow: 0 0 8px rgba(255,149,0,.8);
+    animation: pulse 1s ease-in-out infinite; }
+  .status.ok { color: #34c759; }
+  .status.ok::before { background: #34c759; box-shadow: 0 0 8px rgba(52,199,89,.7); }
+  .status.err { color: #e54d42; }
+  .status.err::before { background: #e54d42; }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+
+  /* Option chips: quiet at rest, warm when on. */
+  .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  .chip { position: relative; }
+  .chip input { position: absolute; opacity: 0; pointer-events: none; }
+  .chip span {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 9px 13px; border-radius: 999px;
+    font-size: 13px; font-weight: 550; color: rgba(255,255,255,.62);
+    background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.08);
+    user-select: none; -webkit-tap-highlight-color: transparent;
+    transition: color .15s ease, background .15s ease, border-color .15s ease;
+  }
+  .chip span::before {
+    content: ""; width: 8px; height: 8px; border-radius: 50%;
+    background: rgba(255,255,255,.22); transition: background .15s ease, box-shadow .15s ease;
+  }
+  .chip input:checked + span {
+    color: #ffc069; background: rgba(255,149,0,.13); border-color: rgba(255,149,0,.4);
+  }
+  .chip input:checked + span::before { background: #ff9500; box-shadow: 0 0 7px rgba(255,149,0,.8); }
+  .chip input:focus-visible + span { outline: 2px solid #a9b9ff; outline-offset: 2px; }
+
+  /* Mode switch: quiet segmented pill; warm when active. */
+  .seg { display: inline-flex; gap: 2px; margin: 2px 0 10px; padding: 3px;
+    border-radius: 999px; background: rgba(255,255,255,.06);
+    border: 1px solid rgba(255,255,255,.08); }
+  .seg button {
+    border: 0; background: none; padding: 8px 18px; border-radius: 999px;
+    font: inherit; font-size: 13px; font-weight: 550; color: rgba(255,255,255,.5);
+    cursor: pointer; -webkit-tap-highlight-color: transparent;
+    transition: color .15s ease, background .15s ease;
+  }
+  .seg button.on { color: #ffc069; background: rgba(255,149,0,.14); }
+  .seg button:disabled { opacity: .35; cursor: default; }
+
+  /* Live-input level meter under the button. */
+  .meter { width: 150px; height: 4px; border-radius: 2px; overflow: hidden;
+    background: rgba(255,255,255,.08); display: none; }
+  .meter.on { display: block; }
+  .meter .fill { height: 100%; width: 0%;
+    background: linear-gradient(90deg, #ff9500, #ff5f2e);
+    transition: width .07s linear; }
+  /* "live" status: red pulse, matching the rec halo. */
+  .status.live { color: #ff6e53; }
+  .status.live::before { background: #ff453a;
+    box-shadow: 0 0 8px rgba(255,69,58,.8); animation: pulse 1s ease-in-out infinite; }
